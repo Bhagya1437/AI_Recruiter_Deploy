@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Recruiter Email Generator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 700px;
+      margin: 40px auto;
+      background: #f8f9fa;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    h2 { color: #2a4d69; }
+    textarea, input, button {
+      width: 100%;
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+    }
+    button {
+      background: #2a4d69;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #1e3552;
+    }
+    #emailOutput {
+      white-space: pre-wrap;
+      background: #fff;
+      padding: 15px;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>AI Recruiter Email Generator</h2>
+
+  <label><b>Recruiter Information:</b></label>
+  <textarea id="recruiterInfo" rows="4" placeholder="Enter recruiter name, company, and any known details..."></textarea>
+
+  <label><b>Upload Your Resume (.docx only for now):</b></label>
+  <input type="file" id="resumeInput" accept=".docx">
+
+  <button onclick="uploadResume()">Upload Resume</button>
+  <button onclick="generateEmail()">Generate Email</button>
+
+  <h3>Generated Email:</h3>
+  <pre id="emailOutput">Waiting for input...</pre>
+
+  <h3>Send Email</h3>
+  <input type="email" id="toEmail" placeholder="Enter recruiter's email">
+  <button onclick="sendEmail()">Send Email</button>
+
+  <script>
+    let resumeText = "";
+
+    async function uploadResume() {
+      const fileInput = document.getElementById("resumeInput");
+      if (!fileInput.files.length) {
+        alert("Please select a file first.");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("resume", fileInput.files[0]);
+
+      const response = await fetch("/upload_resume", { method: "POST", body: formData });
+      const data = await response.json();
+
+      if (data.resume_text) {
+        resumeText = data.resume_text;
+        alert("✅ Resume uploaded successfully!");
+      } else {
+        alert("❌ Upload failed: " + data.error);
+      }
+    }
+
+    async function generateEmail() {
+      const recruiterInfo = document.getElementById("recruiterInfo").value;
+      const output = document.getElementById("emailOutput");
+      output.textContent = "Generating email...";
+
+      const response = await fetch("/generate_email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recruiter_info: recruiterInfo, resume_text: resumeText })
+      });
+
+      const data = await response.json();
+      if (data.email_text) {
+        output.textContent = data.email_text;
+      } else {
+        output.textContent = "❌ Error: " + (data.error || "Unknown issue");
+      }
+    }
+
+    async function sendEmail() {
+      const toEmail = document.getElementById("toEmail").value;
+      const emailBody = document.getElementById("emailOutput").textContent;
+      if (!toEmail || !emailBody) {
+        alert("Please generate an email and enter the recruiter's address.");
+        return;
+      }
+
+      const response = await fetch("/send_email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ to_email: toEmail, email_body: emailBody })
+      });
+
+      const data = await response.json();
+      if (data.message) {
+        alert("✅ " + data.message);
+      } else {
+        alert("❌ Failed: " + data.error);
+      }
+    }
+  </script>
+</body>
+</html>
